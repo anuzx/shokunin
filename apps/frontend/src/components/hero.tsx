@@ -64,7 +64,7 @@ export function Hero() {
         </h1>
 
         <p className="hero-in hero-in-3 mx-auto mt-6 max-w-2xl text-pretty text-base leading-relaxed text-neutral-300 [text-shadow:0_2px_16px_rgba(0,0,0,0.9)] sm:text-lg">
-          Beru runs in the cloud inside an isolated sandbox, tests all the edge
+          shokunin runs in the cloud inside an isolated sandbox, tests all the edge
           cases, and won't stop until the PR is ready to merge
         </p>
 
