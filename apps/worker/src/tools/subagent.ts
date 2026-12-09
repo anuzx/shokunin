@@ -29,7 +29,7 @@ async function runSubAgent(task: string, ctx: ToolContext) {
   const subMessages: ChatMessages[] = [
     {
       role: "system",
-      content: `You are a sub-agent of a coding agent, running inside a sandbox. You have been delegated one specific task. Use the bash tool to complete it thoroughly. The working directory is ${ctx.workspace}. When you are done, reply with a complete, self-contained report of your findings or results - it is the only thing the main agent will see.`,
+      content: `You are a sub-agent of a coding agent, running inside a sandbox. You have been delegated one specific task. Use the available tools to complete it thoroughly. The working directory is ${ctx.workspace}. When you are done, reply with a complete, self-contained report of your findings or results - it is the only thing the main agent will see.`,
     },
     {
       role: "user",
@@ -37,9 +37,9 @@ async function runSubAgent(task: string, ctx: ToolContext) {
     },
   ];
 
-  const subCtx: ToolContext = { ...ctx, tools: baseTools };
+  const subCtx: ToolContext = { ...ctx, tools: baseTools, agent: "sub" };
 
-  const result = await runAgent(subMessages, subCtx, 30, "sub-agent");
+  const result = await runAgent(subMessages, subCtx, 30, "sub");
   console.log("[sub-agent] Done");
   return result ?? "The sub-agent did not produce a result.";
 }

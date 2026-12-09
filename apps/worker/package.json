@@ -13,6 +13,7 @@
     "@openrouter/sdk": "^1.4.25",
     "@repo/common": "*",
     "@repo/github": "*",
+    "@repo/queue": "*",
     "bullmq": "^6.3.12",
     "e2b": "^2.55.0",
     "ioredis": "^6.0.0"

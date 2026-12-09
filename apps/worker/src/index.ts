@@ -1,5 +1,6 @@
 import { Worker } from "bullmq";
-import { redisConnection, type AgentJob } from "@repo/common";
+import { type AgentJob } from "@repo/common";
+import { redisConnection } from "@repo/queue";
 import { runJob } from "./job";
 
 const worker = new Worker<AgentJob>("agent-queue", (job) => runJob(job), {

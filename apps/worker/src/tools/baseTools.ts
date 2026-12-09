@@ -20,6 +20,32 @@ export const baseTools: ChatFunctionTool[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "edit_file",
+      description:
+        "Edit an existing file by replacing an exact string with a new string.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: {
+            type: "string",
+            description: "Absolute or relative path to the file.",
+          },
+          oldString: {
+            type: "string",
+            description: "Exact string to find and replace in the file.",
+          },
+          newString: {
+            type: "string",
+            description: "New content that replaces oldString.",
+          },
+        },
+        required: ["path", "oldString", "newString"],
+      },
+    },
+  },
 ];
 
 export function createBaseTools(sbx: Sandbox) {

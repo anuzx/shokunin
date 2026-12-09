@@ -10,6 +10,7 @@ import {
 import type { AgentJob } from "@repo/common";
 import { loadGithubApp } from "../config";
 import { MAX_ITERATIONS, WORKSPACE } from "../constants";
+import { createEmitter } from "./events";
 import { createSandbox } from "./safety/sandbox";
 import { createToolContext } from "./tools/tools";
 import { createMessages } from "./core/messages";
@@ -25,15 +26,18 @@ import {
 
 export async function runJob(job: Job<AgentJob>) {
   const { owner, repo, installationId, prompt } = job.data;
-  const jobId = job.id ?? "unknown";
+  const jobId = String(job.id ?? "unknown");
+  const emit = createEmitter(jobId);
 
-  console.log("starting sandbox...");
-  const sbx = await createSandbox();
-  console.log("sandbox started");
-
+  let sandbox: Awaited<ReturnType<typeof createSandbox>> | undefined;
   let token: string | undefined;
 
   try {
+    console.log("starting sandbox...");
+    sandbox = await createSandbox();
+    console.log("sandbox started");
+    await emit({ type: "started", jobId });
+
     console.log("loading github app...");
     const app = await loadGithubApp();
 
@@ -51,7 +55,7 @@ export async function runJob(job: Job<AgentJob>) {
     console.log(`base branch is ${base}`);
 
     console.log(`cloning ${owner}/${repo}...`);
-    await setupRepo(sbx, {
+    await setupRepo(sandbox, {
       owner,
       repo,
       token,
@@ -62,13 +66,13 @@ export async function runJob(job: Job<AgentJob>) {
     console.log("repository ready");
 
     console.log("running agent...");
-    const ctx = createToolContext(sbx, WORKSPACE);
+    const ctx = createToolContext(sandbox, WORKSPACE, emit);
     const messages = createMessages({ prompt, workspace: WORKSPACE });
     const report = await runAgent(messages, ctx, MAX_ITERATIONS, "main");
     console.log("agent finished");
 
     console.log("committing and pushing changes...");
-    await commitAndPush(sbx, {
+    await commitAndPush(sandbox, {
       workspace: WORKSPACE,
       branch,
       message: `Agent changes for job ${jobId}`,
@@ -79,7 +83,7 @@ export async function runJob(job: Job<AgentJob>) {
     console.log("changes pushed");
 
     console.log("collecting change summary...");
-    const changes = await getChangeSummary(sbx, WORKSPACE, base);
+    const changes = await getChangeSummary(sandbox, WORKSPACE, base);
 
     console.log("creating pull request...");
     const pr = await createPullRequest(token, owner, repo, {
@@ -96,7 +100,16 @@ export async function runJob(job: Job<AgentJob>) {
     });
     console.log(`pull request created: ${pr.htmlUrl}`);
 
+    await emit({ type: "pr", url: pr.htmlUrl, branch });
+    await emit({ type: "done", prUrl: pr.htmlUrl });
+
     return { prUrl: pr.htmlUrl, branch };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Job failed";
+
+    console.error("job failed:", message);
+    await emit({ type: "error", message });
+    throw error;
   } finally {
     console.log("cleaning up...");
 
@@ -109,6 +122,11 @@ export async function runJob(job: Job<AgentJob>) {
       });
     }
 
-    await sbx.kill();
+    await sandbox?.kill().catch((error) => {
+      console.error(
+        "failed to kill sandbox:",
+        error instanceof Error ? error.message : error,
+      );
+    });
   }
 }
